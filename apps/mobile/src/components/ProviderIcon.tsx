@@ -39,6 +39,28 @@ export function ProviderIcon(props: ProviderIconProps) {
     );
   }
 
+  if (props.provider === "maki") {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+        <Path fill="#2A3040" d="M3 11h18v5.6a3.9 3.9 0 0 1-3.9 3.9H6.9A3.9 3.9 0 0 1 3 16.6V11Z" />
+        <Path fill="#A9B0BE" d="M8.6 4.9 9 2.1a.45.45 0 0 1 .77-.28l2 2.05-3.17 1.03Z" />
+        <Path fill="#A9B0BE" d="m15.4 4.9-.4-2.8a.45.45 0 0 0-.77-.28l-2 2.05 3.17 1.03Z" />
+        <Path fill="#E8B7C4" d="M9.35 4.35 9.55 3l1.15 1.17-1.35.18Z" />
+        <Path fill="#E8B7C4" d="m14.65 4.35-.2-1.35-1.15 1.17 1.35.18Z" />
+        <Path fill="#A9B0BE" d="M12 2.3a3.9 3.9 0 1 1 0 7.8 3.9 3.9 0 0 1 0-7.8Z" />
+        <Path
+          fill="#F3EEE3"
+          d="M12 7.6c4.97 0 9 1.52 9 3.4s-4.03 3.4-9 3.4-9-1.52-9-3.4 4.03-3.4 9-3.4Z"
+        />
+        <Path fill="#F49E7B" d="M7.9 12h8.2a.9.9 0 0 1 0 1.8H7.9a.9.9 0 0 1 0-1.8Z" />
+        <Path fill="#BCC2CE" d="M9.4 10.1h1.4a1.1 1.1 0 0 1 0 2.2H9.4a1.1 1.1 0 0 1 0-2.2Z" />
+        <Path fill="#BCC2CE" d="M14.2 10.1h1.4a1.1 1.1 0 0 1 0 2.2h-1.4a1.1 1.1 0 0 1 0-2.2Z" />
+        <Path fill="#262B38" d="M10.5 4.9a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4Z" />
+        <Path fill="#262B38" d="M13.5 4.9a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4Z" />
+      </Svg>
+    );
+  }
+
   if (props.provider === "cursor") {
     return (
       <Svg width={size} height={size} viewBox="0 0 466.73 532.09" fill="none">

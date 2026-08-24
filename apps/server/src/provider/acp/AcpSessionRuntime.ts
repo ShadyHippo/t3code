@@ -216,7 +216,16 @@ export class AcpSessionRuntime extends Context.Service<
       value: string | boolean,
     ) => Effect.Effect<EffectAcpSchema.SetSessionConfigOptionResponse, EffectAcpErrors.AcpError>;
     /**
-     * Selects the base model through the negotiated model configuration option.
+     * Selects the active mode through the native ACP `session/set_mode` RPC.
+     * Used by agents that expose classic `modes` instead of a `mode`
+     * configuration option (e.g. `maki acp`).
+     * @see https://agentclientprotocol.com/protocol/schema#session/set_mode
+     */
+    readonly setSessionMode: (
+      modeId: string,
+    ) => Effect.Effect<EffectAcpSchema.SetSessionModeResponse, EffectAcpErrors.AcpError>;
+    /**
+     * Selects the active model through the negotiated model configuration option.
      * @see https://agentclientprotocol.com/protocol/schema#session/set_config_option
      */
     readonly setModel: (model: string) => Effect.Effect<void, EffectAcpErrors.AcpError>;
@@ -463,7 +472,12 @@ export const make = (
           });
         }
         const allowedValues = collectSessionConfigOptionValues(configOption);
-        if (allowedValues.includes(value)) {
+        // Some agents advertise only the currently selected value in select
+        // options (e.g. `maki acp` lists just the active model) while still
+        // accepting any valid value — they are the source of truth for what
+        // is allowed, so only enforce the advertised list when it enumerates
+        // real choices.
+        if (allowedValues.length < 2 || allowedValues.includes(value)) {
           return;
         }
         return yield* new EffectAcpErrors.AcpRequestError({
@@ -541,15 +555,20 @@ export const make = (
         acp.agent.initialize(initializePayload),
       );
 
-      const authenticatePayload = {
-        methodId: options.authMethodId,
-      } satisfies EffectAcpSchema.AuthenticateRequest;
+      // Agents that advertise no auth methods reject `authenticate` outright
+      // (e.g. `maki acp` answers -32601), and there would be no valid method
+      // id to send anyway. Only authenticate against advertised methods.
+      if ((initializeResult.authMethods?.length ?? 0) > 0) {
+        const authenticatePayload = {
+          methodId: options.authMethodId,
+        } satisfies EffectAcpSchema.AuthenticateRequest;
 
-      yield* runLoggedRequest(
-        "authenticate",
-        authenticatePayload,
-        acp.agent.authenticate(authenticatePayload),
-      );
+        yield* runLoggedRequest(
+          "authenticate",
+          authenticatePayload,
+          acp.agent.authenticate(authenticatePayload),
+        );
+      }
 
       let sessionId: string;
       let sessionSetupResult:
@@ -800,6 +819,20 @@ export const make = (
               "session/set_model",
               requestPayload,
               acp.agent.setSessionModel(requestPayload),
+            );
+          }),
+        ),
+      setSessionMode: (modeId) =>
+        getStartedState.pipe(
+          Effect.flatMap((started) => {
+            const requestPayload = {
+              sessionId: started.sessionId,
+              modeId,
+            } satisfies EffectAcpSchema.SetSessionModeRequest;
+            return runLoggedRequest(
+              "session/set_mode",
+              requestPayload,
+              acp.agent.setSessionMode(requestPayload),
             );
           }),
         ),

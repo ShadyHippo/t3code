@@ -214,6 +214,36 @@ export const GrokIcon: Icon = ({ className, ...props }) => (
   </svg>
 );
 
+export const MakiIcon: Icon = (props) => (
+  <svg {...props} viewBox="0 0 24 24" fill="none">
+    {/* nori roll */}
+    <path d="M3 11h18v5.6a3.9 3.9 0 0 1-3.9 3.9H6.9A3.9 3.9 0 0 1 3 16.6V11Z" fill="#2A3040" />
+    {/* ears */}
+    <path d="M8.6 4.9 9 2.1a.45.45 0 0 1 .77-.28l2 2.05-3.17 1.03Z" fill="#A9B0BE" />
+    <path d="m15.4 4.9-.4-2.8a.45.45 0 0 0-.77-.28l-2 2.05 3.17 1.03Z" fill="#A9B0BE" />
+    <path d="M9.35 4.35 9.55 3l1.15 1.17-1.35.18Z" fill="#E8B7C4" />
+    <path d="m14.65 4.35-.2-1.35-1.15 1.17 1.35.18Z" fill="#E8B7C4" />
+    {/* head */}
+    <circle cx="12" cy="6.2" r="3.9" fill="#A9B0BE" />
+    {/* rice */}
+    <ellipse cx="12" cy="11" rx="9" ry="3.4" fill="#F3EEE3" />
+    {/* salmon filling */}
+    <rect x="7" y="12" width="10" height="1.8" rx="0.9" fill="#F49E7B" />
+    {/* paws */}
+    <rect x="8.3" y="10.1" width="2.6" height="2.2" rx="1.1" fill="#BCC2CE" />
+    <rect x="13.1" y="10.1" width="2.6" height="2.2" rx="1.1" fill="#BCC2CE" />
+    {/* face */}
+    <circle cx="10.5" cy="5.6" r="0.7" fill="#262B38" />
+    <circle cx="13.5" cy="5.6" r="0.7" fill="#262B38" />
+    <path
+      d="M11.3 6.9c.45.5.95.5 1.4 0"
+      stroke="#262B38"
+      strokeWidth="0.55"
+      strokeLinecap="round"
+    />
+  </svg>
+);
+
 export const TraeIcon: Icon = (props) => (
   <svg {...props} viewBox="0 0 24 24" fill="currentColor">
     {/* Back rectangle: left strip + bottom strip drawn separately — empty bottom-left corner is the gap between them */}

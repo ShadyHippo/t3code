@@ -37,6 +37,7 @@ const emitOverlappingXAiPromptCompleteOutOfOrder =
   process.env.T3_ACP_EMIT_OVERLAPPING_XAI_PROMPT_COMPLETE_OUT_OF_ORDER === "1";
 const failPrompt = process.env.T3_ACP_FAIL_PROMPT === "1";
 const failSetConfigOption = process.env.T3_ACP_FAIL_SET_CONFIG_OPTION === "1";
+const makiProfile = process.env.T3_ACP_MAKI_PROFILE === "1";
 const exitOnSetConfigOption = process.env.T3_ACP_EXIT_ON_SET_CONFIG_OPTION === "1";
 const promptResponseText = process.env.T3_ACP_PROMPT_RESPONSE_TEXT;
 const promptDelayMs = Number(process.env.T3_ACP_PROMPT_DELAY_MS ?? "0");
@@ -47,7 +48,7 @@ const permissionOptionIds = {
 };
 const sessionId = "mock-session-1";
 
-let currentModeId = "ask";
+let currentModeId = makiProfile ? "build" : "ask";
 let currentModelId = "default";
 let parameterizedModelPicker = false;
 let currentReasoning = "medium";
@@ -94,6 +95,20 @@ process.once("exit", (code) => {
 });
 
 function configOptions(): ReadonlyArray<AcpSchema.SessionConfigOption> {
+  if (makiProfile) {
+    // Maki advertises only the currently selected model in its `model`
+    // config option while still accepting any valid value.
+    return [
+      {
+        id: "model",
+        name: "Model",
+        category: "model",
+        type: "select",
+        currentValue: currentModelId,
+        options: [{ value: currentModelId, name: currentModelId }],
+      },
+    ];
+  }
   if (parameterizedModelPicker) {
     const baseOptions: Array<AcpSchema.SessionConfigOption> = [
       {
@@ -253,23 +268,36 @@ function availableModels(): ReadonlyArray<{
   }));
 }
 
-const availableModes: ReadonlyArray<AcpSchema.SessionMode> = [
-  {
-    id: "ask",
-    name: "Ask",
-    description: "Request permission before making any changes",
-  },
-  {
-    id: "architect",
-    name: "Architect",
-    description: "Design and plan software systems without implementation",
-  },
-  {
-    id: "code",
-    name: "Code",
-    description: "Write and modify code with full tool access",
-  },
-];
+const availableModes: ReadonlyArray<AcpSchema.SessionMode> = makiProfile
+  ? [
+      {
+        id: "build",
+        name: "Build",
+        description: "Write and modify code with full tool access",
+      },
+      {
+        id: "plan",
+        name: "Plan",
+        description: "Design and plan software systems without implementation",
+      },
+    ]
+  : [
+      {
+        id: "ask",
+        name: "Ask",
+        description: "Request permission before making any changes",
+      },
+      {
+        id: "architect",
+        name: "Architect",
+        description: "Design and plan software systems without implementation",
+      },
+      {
+        id: "code",
+        name: "Code",
+        description: "Write and modify code with full tool access",
+      },
+    ];
 
 function modeState(): AcpSchema.SessionModeState {
   return {
@@ -303,17 +331,20 @@ const program = Effect.gen(function* () {
       return {
         protocolVersion: 1,
         agentCapabilities: { loadSession: true },
+        ...(makiProfile ? { authMethods: [] as AcpSchema.AuthMethod[] } : {}),
       };
     }),
   );
 
-  yield* agent.handleAuthenticate(() => Effect.succeed({}));
+  yield* agent.handleAuthenticate(() =>
+    makiProfile ? AcpError.AcpRequestError.methodNotFound("authenticate") : Effect.succeed({}),
+  );
 
   yield* agent.handleCreateSession(() =>
     Effect.succeed({
       sessionId,
       modes: modeState(),
-      models: modelState(),
+      ...(makiProfile ? {} : { models: modelState() }),
       configOptions: configOptions(),
     }),
   );
@@ -358,7 +389,7 @@ const program = Effect.gen(function* () {
         yield* Effect.sleep(loadSessionDelayMs);
         return {
           modes: modeState(),
-          models: modelState(),
+          ...(makiProfile ? {} : { models: modelState() }),
           configOptions: configOptions(),
         };
       }
@@ -374,14 +405,30 @@ const program = Effect.gen(function* () {
       });
       return {
         modes: modeState(),
-        models: modelState(),
+        ...(makiProfile ? {} : { models: modelState() }),
         configOptions: configOptions(),
       };
     }),
   );
 
+  yield* agent.handleSetSessionMode((request) =>
+    Effect.gen(function* () {
+      if (makiProfile && request.modeId !== "build" && request.modeId !== "plan") {
+        return yield* AcpError.AcpRequestError.invalidParams(
+          `Unknown mock maki mode: ${request.modeId}`,
+          { method: "session/set_mode", params: request },
+        );
+      }
+      currentModeId = request.modeId;
+      return {};
+    }),
+  );
+
   yield* agent.handleSetSessionModel((request) =>
     Effect.gen(function* () {
+      if (makiProfile) {
+        return yield* AcpError.AcpRequestError.methodNotFound("session/set_model");
+      }
       if (!grokAcpModels.some((model) => model.modelId === request.modelId)) {
         return yield* AcpError.AcpRequestError.invalidParams(
           `Unknown mock model id: ${request.modelId}`,
